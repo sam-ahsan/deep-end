@@ -1,0 +1,5 @@
+content/packs/
+content/drafts/
+node_modules/
+dist/
+.wrangler/

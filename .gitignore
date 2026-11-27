@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+scripts/.venv/
+__pycache__/
+test-results/
+playwright-report/
+e2e/screenshots/
+*.log
+.DS_Store

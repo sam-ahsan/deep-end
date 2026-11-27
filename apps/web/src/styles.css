@@ -1,0 +1,515 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-ink: #eaf7ff;
+  --color-mist: #a9c8da;
+  --color-fog: #6f93aa;
+  --color-sea-50: #dff8f6;
+  --color-sea-200: #9fe7e0;
+  --color-sea-400: #3fc3c9;
+  --color-sea-600: #127a96;
+  --color-sea-800: #083553;
+  --color-sea-900: #051f35;
+  --color-sea-950: #020b16;
+  --color-sand: #f6e6bd;
+  --color-danger: #ff5c7a;
+  --color-good: #56e39f;
+
+  /* Tier palette (rank 1 → 6). Always paired with an icon + label, never colour alone. */
+  --color-tier-shallows: #8fe3da;
+  --color-tier-red_herring: #ff7a66;
+  --color-tier-reef: #4fd69c;
+  --color-tier-twilight: #8b97ff;
+  --color-tier-abyss: #c27dff;
+  --color-tier-pearl: #fff4d6;
+
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* DECISION: fluid root size — 16px up to ~1280px wide, growing to 19px by ~1800px, so big desktops aren't a small island. */
+html {
+  font-size: clamp(16px, 0.55vw + 9px, 19px);
+}
+
+:root {
+  color-scheme: dark;
+  /* 0 = surface … 1 = the deep. Driven by match progress (see Ocean.tsx). */
+  --depth: 0;
+  --kb: 0px; /* on-screen keyboard height (iOS), set by useKeyboardInset */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-sea-950);
+  font-feature-settings: 'ss01', 'tnum' 0;
+  overscroll-behavior-y: none;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-sea-400) 55%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sand);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* ------------------------------------------------------------------ ocean */
+
+/* Component classes live in a layer so Tailwind utilities (e.g. lg:static) can override them. */
+@layer components {
+.ocean {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, #59d6d6 calc((1 - var(--depth)) * 55%), transparent) 0%, transparent 60%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, #0d6f8c, #071a33 calc(var(--depth) * 100%)) 0%,
+      color-mix(in oklab, #073a5c, #040c1c calc(var(--depth) * 100%)) 45%,
+      color-mix(in oklab, #04182b, #01040b calc(var(--depth) * 100%)) 100%
+    );
+  transition: background 1.2s var(--ease-out-quint);
+}
+
+.ocean::after {
+  /* caustic shimmer near the surface, fades out as we go deeper */
+  content: '';
+  position: absolute;
+  inset: -20% -20% 40% -20%;
+  background:
+    radial-gradient(40% 18% at 30% 20%, rgba(190, 255, 250, 0.12), transparent 70%),
+    radial-gradient(35% 14% at 70% 10%, rgba(190, 255, 250, 0.1), transparent 70%);
+  opacity: calc(1 - var(--depth));
+  animation: caustic 14s ease-in-out infinite alternate;
+}
+
+@keyframes caustic {
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+.bubble {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06) 60%, transparent 70%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  animation: rise linear infinite;
+}
+
+@keyframes rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate3d(14px, -55vh, 0);
+  }
+  100% {
+    transform: translate3d(-8px, -115vh, 0);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ surfaces */
+
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035));
+  border: 1px solid rgba(190, 240, 255, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.btn {
+  --btn-bg: var(--color-sand);
+  --btn-fg: #1b2433;
+  --btn-edge: #b89d5f;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0 1.4rem;
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  box-shadow:
+    0 5px 0 var(--btn-edge),
+    0 14px 24px -10px rgba(0, 0, 0, 0.6);
+  transform: translateY(0);
+  transition:
+    transform 0.12s var(--ease-out-quint),
+    box-shadow 0.12s var(--ease-out-quint),
+    filter 0.2s;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.btn:hover {
+  filter: brightness(1.05);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--btn-edge),
+    0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-sea {
+  --btn-bg: var(--color-sea-400);
+  --btn-fg: #032032;
+  --btn-edge: #1b7f91;
+}
+.btn-ghost {
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-fg: var(--color-ink);
+  --btn-edge: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(190, 240, 255, 0.16);
+}
+.btn-danger {
+  --btn-bg: #ff7088;
+  --btn-fg: #2a0610;
+  --btn-edge: #b13a52;
+}
+.btn-sm {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 14px;
+  font-size: 0.95rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 1.1rem;
+  border-radius: 16px;
+  background: rgba(2, 14, 28, 0.55);
+  border: 1.5px solid rgba(190, 240, 255, 0.18);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.15rem; /* ≥16px stops iOS zoom-on-focus */
+  font-weight: 600;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+.field::placeholder {
+  color: var(--color-fog);
+  font-weight: 500;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-sea-200);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-sea-400) 30%, transparent);
+  background: rgba(2, 14, 28, 0.75);
+}
+
+.label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-mist);
+}
+
+.kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-sea-200);
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  font-variation-settings: 'wdth' 92;
+}
+
+/* ------------------------------------------------------------------ tiers */
+
+.tier {
+  --tier: var(--color-tier-shallows);
+}
+.tier-shallows {
+  --tier: var(--color-tier-shallows);
+}
+.tier-red_herring {
+  --tier: var(--color-tier-red_herring);
+}
+.tier-reef {
+  --tier: var(--color-tier-reef);
+}
+.tier-twilight {
+  --tier: var(--color-tier-twilight);
+}
+.tier-abyss {
+  --tier: var(--color-tier-abyss);
+}
+.tier-pearl {
+  --tier: var(--color-tier-pearl);
+}
+
+.tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tier);
+  background: color-mix(in oklab, var(--tier) 16%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tier) 45%, transparent);
+  white-space: nowrap;
+}
+.tier-abyss.tier-badge {
+  box-shadow: 0 0 18px -4px color-mix(in oklab, var(--tier) 70%, transparent);
+}
+.tier-pearl.tier-badge {
+  color: #2c2140;
+  background: linear-gradient(110deg, #fff4d6, #f3d9ff 30%, #c8f2ff 55%, #fff4d6 80%);
+  background-size: 220% 100%;
+  border-color: rgba(255, 255, 255, 0.7);
+  animation: pearl-sheen 3.2s linear infinite;
+}
+@keyframes pearl-sheen {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ reveal cards */
+
+.card-flip {
+  perspective: 900px;
+}
+.card-flip > .card-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.55s var(--ease-out-back);
+}
+.card-flip[data-shown='false'] > .card-inner {
+  transform: rotateX(-88deg) translateY(10px);
+  opacity: 0;
+}
+.card-flip[data-shown='true'] > .card-inner {
+  transform: rotateX(0) translateY(0);
+  opacity: 1;
+  transition:
+    transform 0.55s var(--ease-out-back),
+    opacity 0.2s;
+}
+
+.answer-card {
+  border-left: 5px solid var(--tier);
+}
+.answer-card.is-invalid {
+  --tier: var(--color-danger);
+}
+.answer-card.is-ghost {
+  opacity: 0.62;
+  filter: saturate(0.4);
+  border-left-style: dashed;
+}
+
+.strike {
+  position: relative;
+}
+.strike::after {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 52%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-danger);
+  transform-origin: left center;
+  animation: strike 0.45s var(--ease-out-quint) forwards;
+}
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.stamp {
+  animation: stamp 0.4s var(--ease-out-back) both;
+}
+@keyframes stamp {
+  from {
+    transform: scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ misc motion */
+
+.pop-in {
+  animation: pop-in 0.5s var(--ease-out-back) both;
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.85) translateY(8px);
+    opacity: 0;
+  }
+}
+
+.rise-in {
+  animation: rise-in 0.6s var(--ease-out-quint) both;
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+
+.count-pulse {
+  animation: count-pulse 1s var(--ease-out-quint) both;
+}
+@keyframes count-pulse {
+  0% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.bob {
+  animation: bob 3.6s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.shake {
+  animation: shake 0.4s;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.timer-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-sea-400), var(--color-sea-200));
+  transform-origin: left center;
+}
+.timer-fill[data-urgent='true'] {
+  background: linear-gradient(90deg, #ff7a66, #ffb36b);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* A sticky action bar that rides above the iOS keyboard and the home indicator. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: calc(max(var(--safe-bottom), 12px) + var(--kb));
+  background: linear-gradient(180deg, transparent, rgba(2, 11, 22, 0.85) 30%);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .bubble {
+    display: none;
+  }
+}
+
+}
